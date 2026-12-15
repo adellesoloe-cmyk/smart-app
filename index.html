@@ -55,6 +55,9 @@
         <div class="row"><dt>LDL</dt><dd class="value" id="ldl">Not recorded</dd></div>
       </dl>
     </section>
+   
+<p><button type="button" id="download-ips">Download International Patient Summary (IPS)</button></p>
+
     <p><a href="./" id="sign-out">Sign out</a></p>
   </div>
   <p id="error" role="alert" hidden></p>
@@ -299,6 +302,36 @@ function createIPSBundle(data) {
     entry: entries
   };
 }
+ 
+document.getElementById("download-ips").addEventListener("click", async () => {
+  const button = document.getElementById("download-ips");
+  button.disabled = true;
+
+  try {
+    const client = await FHIR.oauth2.ready();
+    const data = await loadIPSData(client);
+    const bundle = createIPSBundle(data);
+
+    const blob = new Blob(
+      [JSON.stringify(bundle, null, 2)],
+      { type: "application/fhir+json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "international-patient-summary.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    showError("Unable to download the patient summary: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 
 </script>
 </body>
